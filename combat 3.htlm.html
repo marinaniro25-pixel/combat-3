@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Combat : Enseignant vs IA</title>
+<style>
+body { text-align:center; font-family:Arial; background: radial-gradient(circle,#1a1a1a,#000); color:white; }
+.hidden { display:none; }
+
+button {
+  padding:12px 25px;
+  margin:10px;
+  font-size:16px;
+  border:none;
+  border-radius:10px;
+  cursor:pointer;
+}
+
+.bar { width:300px; height:20px; background:#444; margin:10px auto; border-radius:10px; overflow:hidden; }
+.hp { height:100%; width:100%; background:limegreen; transition: width 0.5s; }
+.low { background:red !important; }
+
+.character { font-size:70px; margin:20px; transition: transform 0.2s; }
+.hit { transform: scale(1.2); }
+
+#log { height:120px; overflow:auto; border:1px solid white; padding:10px; width:60%; margin:auto; }
+#suspense { font-size:22px; height:30px; margin:10px; }
+</style>
+</head>
+<body>
+
+<h1>⚔️ Combat Final : Enseignant vs IA</h1>
+
+<div id="menu">
+  <p>Choisis ton personnage :</p>
+  <button onclick="startGame('teacher')">👨‍🏫 Professeur</button>
+  <button onclick="startGame('ai')">🤖 IA</button>
+</div>
+
+<div id="game" class="hidden">
+
+<div id="suspense"></div>
+
+<div class="character" id="teacher">👨‍🏫</div>
+<div class="bar"><div id="teacherBar" class="hp"></div></div>
+
+<div class="character" id="ai">🤖</div>
+<div class="bar"><div id="aiBar" class="hp"></div></div>
+
+<button onclick="playerAttack()">⚡ Attaque normale</button>
+<button onclick="specialAttack()">💥 Attaque spéciale</button>
+
+<div id="log"></div>
+
+</div>
+
+<script>
+let teacherHP = 100;
+let aiHP = 100;
+let player = "";
+let playing = false;
+
+function startGame(choice) {
+  player = choice;
+  document.getElementById("menu").classList.add("hidden");
+  document.getElementById("game").classList.remove("hidden");
+  log("🎬 Le combat commence...");
+  updateBars();
+}
+
+function log(msg) {
+  let logDiv = document.getElementById("log");
+  logDiv.innerHTML += msg + "<br>";
+  logDiv.scrollTop = logDiv.scrollHeight;
+}
+
+function suspense(msg) {
+  document.getElementById("suspense").textContent = msg;
+}
+
+function updateBars() {
+  let tBar = document.getElementById("teacherBar");
+  let aBar = document.getElementById("aiBar");
+
+  tBar.style.width = teacherHP + "%";
+  aBar.style.width = aiHP + "%";
+
+  if (teacherHP < 30) tBar.classList.add("low");
+  if (aiHP < 30) aBar.classList.add("low");
+}
+
+function animate(id) {
+  let el = document.getElementById(id);
+  el.classList.add("hit");
+  setTimeout(()=>el.classList.remove("hit"),200);
+}
+
+function damage(base) {
+  let dmg = Math.floor(Math.random()*base)+5;
+  if (Math.random()<0.25) {
+    dmg*=2;
+    log("💥 Coup critique !");
+  }
+  return dmg;
+}
+
+function randomEvent() {
+  let r = Math.random();
+  if (r<0.2) {
+    log("⚡ BUG de l'IA ! Elle perd un tour");
+    return "skip";
+  }
+  if (r<0.4) {
+    log("📚 Motivation du prof ! Bonus de dégâts");
+    return "boost";
+  }
+  return "none";
+}
+
+function playerAttack() {
+  if (playing) return;
+  playing=true;
+  suspense("⏳ Attaque...");
+
+  setTimeout(()=>{
+    let dmg = damage(10);
+
+    if (player==="teacher") {
+      aiHP-=dmg;
+      animate("ai");
+      log("📚 Tu frappes : "+dmg);
+    } else {
+      teacherHP-=dmg;
+      animate("teacher");
+      log("🤖 Tu frappes : "+dmg);
+    }
+
+    updateBars();
+    check();
+
+    setTimeout(aiTurn,1000);
+  },800);
+}
+
+function specialAttack() {
+  if (playing) return;
+  playing=true;
+  suspense("💥 Attaque spéciale...");
+
+  setTimeout(()=>{
+    let dmg = damage(20);
+
+    if (player==="teacher") {
+      aiHP-=dmg;
+      animate("ai");
+      log("🔥 Attaque spéciale : "+dmg);
+    } else {
+      teacherHP-=dmg;
+      animate("teacher");
+      log("🔥 Attaque spéciale : "+dmg);
+    }
+
+    updateBars();
+    check();
+
+    setTimeout(aiTurn,1200);
+  },1000);
+}
+
+function aiTurn() {
+  if (teacherHP<=0||aiHP<=0) return;
+
+  suspense("😨 L'adversaire agit...");
+
+  setTimeout(()=>{
+    let event = randomEvent();
+    if (event==="skip") {
+      playing=false;
+      suspense("😮 Tour annulé !");
+      return;
+    }
+
+    let dmg = damage(10);
+    if (event==="boost") dmg*=1.5;
+
+    if (player==="teacher") {
+      teacherHP-=dmg;
+      animate("teacher");
+      log("🤖 L'IA attaque : "+Math.floor(dmg));
+    } else {
+      aiHP-=dmg;
+      animate("ai");
+      log("📚 Le prof attaque : "+Math.floor(dmg));
+    }
+
+    updateBars();
+    check();
+
+    suspense("À toi de jouer !");
+    playing=false;
+  },1200);
+}
+
+function check() {
+  if (teacherHP<=0) {
+    suspense("💀 FIN");
+    setTimeout(()=>alert(player==="teacher"?"Défaite...":"Victoire !"),300);
+  }
+  if (aiHP<=0) {
+    suspense("🏆 FIN");
+    setTimeout(()=>alert(player==="ai"?"Défaite...":"Victoire !"),300);
+  }
+}
+</script>
+
+</body>
+</html>
